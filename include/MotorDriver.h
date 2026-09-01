@@ -1,19 +1,33 @@
-#ifndef MOTOR_DRIVER_H
-#define MOTOR_DRIVER_H
+#pragma once
+
+//Drivers XY-160D
+#ifndef ROVER_MOTOR_H
+#define ROVER_MOTOR_H
 
 #include <Arduino.h>
+#include <ESP32Encoder.h>
 
-class MotorDriver {
-public:
-    MotorDriver(uint8_t in1, uint8_t in2, uint8_t in3, uint8_t in4,
-                uint8_t in5, uint8_t in6, uint8_t in7, uint8_t in8);
-    void begin();
-    void setSpeeds(int m1, int m2, int m3, int m4); // Faixa: -255 a +255
-    void emergencyStop();
-
+class RoverMotor {
 private:
-    uint8_t pins_[8];
-    void applyDrive(uint8_t pinA, uint8_t pinB, int speed);
+    int pinPWM;
+    int pinoIN1;
+    int pinoIN2;
+    ESP32Encoder& encoder; // Injeção de dependência
+
+    // Variáveis de estado exclusivas deste motor
+    int velAtual;
+    int sentidoFisico;
+    bool isBraking;
+    int ultimaVelocidadeEnviada;
+    unsigned long tempoUltimoDegrau;
+    long ultimaPosEncoder;
+    unsigned long tempoUltimaLeitura;
+
+public:
+    RoverMotor(int pwm, int in1, int in2, ESP32Encoder& enc);
+    void begin();
+    void atualizar(int velocidadeAlvo);
+    void parar();
 };
 
 #endif
