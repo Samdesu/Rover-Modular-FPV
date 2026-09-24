@@ -1,4 +1,4 @@
-#include "include/MicroRosManager.h"
+/*#include "MicroRosManager.h"
 
 geometry_msgs__msg__Twist MicroRosManager::cmd_vel_msg_;
 float MicroRosManager::linear_x = 0.0f;
@@ -97,4 +97,4 @@ void MicroRosManager::publishSensors(const float gas_data[12], const int32_t enc
         rcl_publish(&gas_pub_, &gas_msg_, NULL);
         rcl_publish(&encoder_pub_, &encoder_msg_, NULL);
     }
-}
+}*/

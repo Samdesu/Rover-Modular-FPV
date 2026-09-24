@@ -1,4 +1,4 @@
-#ifndef MICRO_ROS_MANAGER_H
+/*#ifndef MICRO_ROS_MANAGER_H
 #define MICRO_ROS_MANAGER_H
 
 #include <Arduino.h>
@@ -44,4 +44,4 @@ private:
     void destroyEntities();
 };
 
-#endif
+#endif*/

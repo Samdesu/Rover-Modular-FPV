@@ -1,0 +1,16 @@
+# Rover_Modular_FPV
+Repositorio do projeto de extenção desenvolvido no IFB - campus Taguatinga
+
+O Repositorio serve como Guia de Setup, Descrição da Arquitetura e Codigos Usados
+
+Topicos de explicação 
+- Guia de instalação ROS2 na Raspberry Pi 5
+- Configurações necessarias pra funcionar
+- Como adicionar as bibliotecas especificas para o uso (customizadas* e do micro-ROS)
+- O codigo da ESP-S3 com comentarios e como usar o micro-ROS
+- O codigo da ESP-C6 com o modelo 3D do suporte
+- Configuração da ardupilot
+- Diagrama das conexões
+- Funcionamento de cada um dos sensores e como foi implementados no rover
+
+OBS: Adcionar os links dos repositorios e fontes de informação 

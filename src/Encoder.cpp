@@ -1,4 +1,4 @@
-#include "include/Encoder.h"
+#include "Encoder.h"
 
 RoverEncoder::RoverEncoder(uint8_t pinA, uint8_t pinB, float gearRatio, int pprBase) {
     this->pinA = pinA;
@@ -51,7 +51,8 @@ float RoverEncoder::getRPM() const {
 }
 
 int64_t RoverEncoder::getPosition() const {
-    return encoder.getCount();
+    // A biblioteca ESP32Encoder não declara getCount() como const.
+    return const_cast<ESP32Encoder&>(encoder).getCount();
 }
 
 void RoverEncoder::reset() {
