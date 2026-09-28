@@ -1,72 +1,137 @@
 #include <Arduino.h>
-#include "./include/boards/hw_v1.h"
-#include "./include/Encoder.h"
-#include "./include/LocomotionDriver.h"
-#include "./include/RadioELRS.h"
-#include "./include/GPS.h"
-#include "./include/GasSensor.h"
-#include "./include/MissionController.h"
+#include "boards/hw_v1.h"
+#include "Encoder.h"
+#include "LocomotionDriver.h"
+#include "RadioELRS.h"
+#include "GPS.h"
+#include "GasSensor.h"
+#include "MissionController.h"
 
-using namespace HardwareConfig;
+using namespace RoverHardware;
 
 // Instâncias de Hardware Serial
 HardwareSerial elrsSerial(1);
 HardwareSerial gpsSerial(2);
 
 // Instâncias de Módulos
-RoverEncoder enc1(ENC_M1_A, ENC_M1_B);
-RoverEncoder enc2(ENC_M2_A, ENC_M2_B);
-RoverEncoder enc3(ENC_M3_A, ENC_M3_B);
-RoverEncoder enc4(ENC_M4_A, ENC_M4_B);
+RoverEncoder enc1(PINA_M1, PINB_M1, 90.0);
+RoverEncoder enc2(PINA_M2, PINB_M2, 90.0);
+RoverEncoder enc3(PINA_M3, PINB_M3, 90.0);
+RoverEncoder enc4(PINA_M4, PINB_M4, 90.0);
 
 LocomotionDriver chassis(enc1, enc2, enc3, enc4);
-RoverRadio radio(elrsSerial, ELRS_RX_PIN, ELRS_TX_PIN);
-RoverGPS gps(gpsSerial, GPS_RX_PIN, GPS_TX_PIN, 9600);
+RadioELRS radio(elrsSerial, ELRS_RX_PIN, ELRS_TX_PIN);
+GPS gps(gpsSerial, GPS_RX_PIN, GPS_TX_PIN, 9600);
 GasSensorManager gases(I2C_SDA_PIN, I2C_SCL_PIN);
 
-// Supervisor de Estado
+// Supervisor de Missão
 MissionController supervisor(radio, chassis);
+
+// Temporizador de Diagnóstico Serial
+unsigned long tempoUltimoDebug = 0;
+const unsigned long INTERVALO_DEBUG_MS = 500; // 2x por segundo
+
+void imprimirDiagnosticoCompleto();
 
 void setup() {
     Serial.begin(115200);
-    while (!Serial && millis() < 1500) { delay(10); }
-    Serial.println("=== ROVER BASE CONTROLLER (CLEAN ARCHITECTURE) ===");
+    while (!Serial && millis() < 2000) { delay(10); }
 
+    Serial.println("\n=======================================================");
+    Serial.println("         ROVER MECANUM - DIAGNÓSTICO DE HARDWARE        ");
+    Serial.println("=======================================================");
+
+    // Inicialização dos subsistemas
     enc1.begin();
     enc2.begin();
     enc3.begin();
     enc4.begin();
+    Serial.println("[OK] Encoders PCNT configurados.");
 
     chassis.begin();
-    radio.begin();
-    gps.begin();
-    gases.begin();
+    Serial.println("[OK] Drivers XY-160D configurados.");
 
-    Serial.println("Subsistemas inicializados com sucesso.");
+    radio.begin();
+    Serial.println("[OK] Receptor ExpressLRS iniciado.");
+
+    gps.begin();
+    Serial.println("[OK] GPS Holybro M10 iniciado.");
+
+    if (gases.begin()) {
+        Serial.println("[OK] Matriz ADS1115 (Gases) conectada via I2C.");
+    } else {
+        Serial.println("[AVISO] Falha ao detectar um ou mais ADS1115 no I2C.");
+    }
+
+    Serial.println("Sistema pronto. Movimente os joysticks e observe o terminal...\n");
 }
 
 void loop() {
-    // 1. Atualizações assíncronas de entrada
+    // 1. Atualizações dos periféricos de entrada
     radio.update();
     gps.update();
     gases.update();
 
-    // 2. Tomada de decisão e chaveamento de controle
+    // 2. Máquina de Estados / Supervisor de Missão
     supervisor.update();
 
-    // 3. Aplicação do trem de tração
+    // 3. Aplicação física do trem de força
     chassis.update();
 
-    // Telemetria periódica no Monitor Serial (1 Hz)
-    static unsigned long lastLog = 0;
-    if (millis() - lastLog >= 1000) {
-        lastLog = millis();
-        const char* modoStr = (supervisor.getCurrentMode() == OperationMode::MANUAL_TELEOP) ? "MANUAL" :
-                              (supervisor.getCurrentMode() == OperationMode::AUTONOMOUS_MISSION) ? "MISSAO" : "FAILSAFE";
-
-        Serial.printf("[STATUS] Modo: %s | Link ELRS: %d | Sats GPS: %d\n", 
-                      modoStr, radio.isConnected(), gps.getSatellites());
+    // 4. Painel de Diagnóstico Não-Bloqueante
+    if (millis() - tempoUltimoDebug >= INTERVALO_DEBUG_MS) {
+        tempoUltimoDebug = millis();
+        imprimirDiagnosticoCompleto();
     }
 
+    // Respiro essencial para o escalonador do FreeRTOS
     vTaskDelay(pdMS_TO_TICKS(2));
+}
+
+void imprimirDiagnosticoCompleto() {
+    // --- ESTADO DO RÁDIO ELRS ---
+    bool link = radio.isConnected();
+    bool armado = radio.isArmed();
+    int ch5_val = radio.getChannelRaw(5);
+    int ch6_val = radio.getChannelRaw(6);
+    int chX = radio.getAxisX();
+    int chY = radio.getAxisY();
+    int chZ = radio.getAxisZ();
+
+    const char* modoStr = (supervisor.getCurrentMode() == OperationMode::MANUAL_TELEOP) ? "MANUAL" :
+                          (supervisor.getCurrentMode() == OperationMode::AUTONOMOUS_MISSION) ? "MISSAO" : "FAILSAFE_STOP";
+
+    Serial.println("-------------------- [ TELEMETRIA GERAL ] --------------------");
+    Serial.printf("[RADIO] Link: %s | Armado(CH5): %s (Raw: %4d) | Modo(CH6): %s (Raw: %4d)\n",
+                  link ? "CONECTADO" : "DESCONECTADO",
+                  armado ? "SIM" : "NAO",
+                  ch5_val,
+                  modoStr,
+                  ch6_val);
+
+    Serial.printf("[STICKS] X(Roll): %4d | Y(Pitch): %4d | Z(Yaw): %4d\n", chX, chY, chZ);
+
+    // --- ESTADO DOS MOTORES ---
+    chassis.printDebug();
+
+    // --- ENCODERS ---
+    Serial.printf("[ENCODERS] M1: %6lld | M2: %6lld | M3: %6lld | M4: %6lld\n",
+                  (long long)enc1.getPosition(),
+                  (long long)enc2.getPosition(),
+                  (long long)enc3.getPosition(),
+                  (long long)enc4.getPosition());
+
+    // --- GPS ---
+    if (gps.hasFix()) {
+        Serial.printf("[GPS] Fix: SIM | Sats: %2u | Lat: %.6f | Lng: %.6f | Vel: %.1f km/h\n",
+                      gps.getSatellites(), gps.getLatitude(), gps.getLongitude(), gps.getSpeedKmh());
+    } else {
+        Serial.printf("[GPS] Fix: BUSCANDO | Sats: %2u\n", gps.getSatellites());
+    }
+
+    // --- GASES (AMOSTRAGEM RESUMIDA) ---
+    Serial.printf("[GASES] %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm)\n",
+                  gases.getSensorName(0), gases.getVoltage(0), gases.getPPM(0),
+                  gases.getSensorName(1), gases.getVoltage(1), gases.getPPM(1));
+    Serial.println();
 }

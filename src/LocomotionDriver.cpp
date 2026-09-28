@@ -12,11 +12,12 @@ LocomotionDriver::LocomotionDriver(RoverEncoder& enc1, RoverEncoder& enc2, Rover
 }
 
 void LocomotionDriver::begin() {
+    analogWriteFrequency(5000); 
+
     for (int i = 0; i < 4; i++) {
         pinMode(motors_[i].pinIN1, OUTPUT);
         pinMode(motors_[i].pinIN2, OUTPUT);
         pinMode(motors_[i].pinPWM, OUTPUT);
-        analogWriteFrequency(motors_[i].pinPWM, 5000);
     }
     emergencyStop();
 }
@@ -84,7 +85,7 @@ void LocomotionDriver::processMotorPhysics(uint8_t idx, int velocidadeAlvo) {
             digitalWrite(m.pinIN2, LOW);
 
             if (millis() - m.tempoUltimaLeitura > 20) {
-                int64_t posAtual = m.encoder->getCount();
+                int64_t posAtual = m.encoder->getPosition();
                 bool parou = (posAtual == m.ultimaPosEncoder);
                 bool timeout = (millis() - m.brakeStartTime >= 250);
 
@@ -136,4 +137,10 @@ void LocomotionDriver::emergencyStop() {
         digitalWrite(motors_[i].pinIN1, LOW);
         digitalWrite(motors_[i].pinIN2, LOW);
     }
+}
+
+void LocomotionDriver::printDebug() {
+    Serial.printf("[MOTORES] Alvos: [M1:%4d | M2:%4d | M3:%4d | M4:%4d] | Freio: [%d %d %d %d]\n",
+                  targetSpeeds_[0], targetSpeeds_[1], targetSpeeds_[2], targetSpeeds_[3],
+                  motors_[0].isBraking, motors_[1].isBraking, motors_[2].isBraking, motors_[3].isBraking);
 }

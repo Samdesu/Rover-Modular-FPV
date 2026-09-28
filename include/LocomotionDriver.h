@@ -24,6 +24,10 @@ public:
     void driveBlocked(int x, int y, int z);
     void setRawWheelSpeeds(int m1, int m2, int m3, int m4);
     void emergencyStop();
+    void printDebug();
+    int getTargetSpeed(uint8_t index) const { return (index < 4) ? targetSpeeds_[index] : 0; }
+    int getActualSpeed(uint8_t index) const { return (index < 4) ? motors_[index].velAtual : 0; }
+    bool isMotorBraking(uint8_t index) const { return (index < 4) ? motors_[index].isBraking : false; }
 
 private:
     MotorChannel motors_[4];
