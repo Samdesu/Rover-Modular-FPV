@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Wire.h>
 #include "boards/hw_v1.h"
 #include "Encoder.h"
 #include "LocomotionDriver.h"
@@ -13,7 +14,7 @@ using namespace RoverHardware;
 HardwareSerial elrsSerial(1);
 HardwareSerial gpsSerial(2);
 
-// Instâncias de Módulos
+// Instâncias de Módulos (exatamente conforme a base atual do seu projeto)
 RoverEncoder enc1(PINA_M1, PINB_M1, 90.0);
 RoverEncoder enc2(PINA_M2, PINB_M2, 90.0);
 RoverEncoder enc3(PINA_M3, PINB_M3, 90.0);
@@ -31,6 +32,7 @@ MissionController supervisor(radio, chassis);
 unsigned long tempoUltimoDebug = 0;
 const unsigned long INTERVALO_DEBUG_MS = 500; // 2x por segundo
 
+void escanearBarramentoI2C();
 void imprimirDiagnosticoCompleto();
 
 void setup() {
@@ -57,11 +59,15 @@ void setup() {
     gps.begin();
     Serial.println("[OK] GPS Holybro M10 iniciado.");
 
-    if (gases.begin()) {
-        Serial.println("[OK] Matriz ADS1115 (Gases) conectada via I2C.");
+    // Inicializa I2C a 50 kHz (50000 Hz) e timeout de 50 ms para aliviar o conversor lógico
+    if (gases.begin(50, 50000)) {
+        Serial.println("[OK] Matriz ADS1115 (Gases) conectada via I2C a 50 kHz.");
     } else {
         Serial.println("[AVISO] Falha ao detectar um ou mais ADS1115 no I2C.");
     }
+
+    // Faz uma varredura física no barramento para listar endereços ativos no boot
+    escanearBarramentoI2C();
 
     Serial.println("Sistema pronto. Movimente os joysticks e observe o terminal...\n");
 }
@@ -71,6 +77,10 @@ void loop() {
     radio.update();
     gps.update();
     gases.update();
+    enc1.update();
+    enc2.update();
+    enc3.update();
+    enc4.update();
 
     // 2. Máquina de Estados / Supervisor de Missão
     supervisor.update();
@@ -86,6 +96,26 @@ void loop() {
 
     // Respiro essencial para o escalonador do FreeRTOS
     vTaskDelay(pdMS_TO_TICKS(2));
+}
+
+void escanearBarramentoI2C() {
+    Serial.println("\n--- [ DIAGNOSTICO FISICO DO BARRAMENTO I2C ] ---");
+    // 2. Testa especificamente os endereços 0x48 e 0x49 e imprime o código de erro real
+    const uint8_t alvos[2] = {0x48, 0x49};
+    for (int i = 0; i < 2; i++) {
+        Wire.beginTransmission(alvos[i]);
+        uint8_t err = Wire.endTransmission();
+        Serial.printf("[TESTE 0x%02X] Codigo de retorno Wire: %u -> ", alvos[i], err);
+        switch (err) {
+            case 0: Serial.println("SUCESSO (Modulo respondeu ACK!)"); break;
+            case 2: Serial.println("ERRO 2 (NACK no endereco: Fio SDA/SCL invertido, ADDR errado ou modulo desligado)"); break;
+            case 3: Serial.println("ERRO 3 (NACK nos dados)"); break;
+            case 4: Serial.println("ERRO 4 (Erro fisico no barramento / Curto SDA-SCL)"); break;
+            case 5: Serial.println("ERRO 5 (TIMEOUT: Linha presa em 0V ou conversor logico saturado)"); break;
+            default: Serial.println("Erro desconhecido"); break;
+        }
+    }
+    Serial.println("------------------------------------------------\n");
 }
 
 void imprimirDiagnosticoCompleto() {
@@ -129,9 +159,21 @@ void imprimirDiagnosticoCompleto() {
         Serial.printf("[GPS] Fix: BUSCANDO | Sats: %2u\n", gps.getSatellites());
     }
 
-    // --- GASES (AMOSTRAGEM RESUMIDA) ---
-    Serial.printf("[GASES] %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm)\n",
+    // --- DIAGNÓSTICO I2C E MATRIZ COMPLETA DE GASES (8 CANAIS) ---
+    gases.printDiagnostics(); // Mostra [DIAG GAS] ADS 0x48: ONLINE/OFFLINE | ADS 0x49: ONLINE/OFFLINE
+
+    // Módulo 1 (0x48): Canais A0 a A3 (Índices 0 a 3)
+    Serial.printf("[GASES 0x48] %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm)\n",
                   gases.getSensorName(0), gases.getVoltage(0), gases.getPPM(0),
-                  gases.getSensorName(1), gases.getVoltage(1), gases.getPPM(1));
+                  gases.getSensorName(1), gases.getVoltage(1), gases.getPPM(1),
+                  gases.getSensorName(2), gases.getVoltage(2), gases.getPPM(2),
+                  gases.getSensorName(3), gases.getVoltage(3), gases.getPPM(3));
+
+    // Módulo 2 (0x49): Canais A0 a A3 (Índices 4 a 7 - Final da Matriz)
+    Serial.printf("[GASES 0x49] %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm)\n",
+                  gases.getSensorName(4), gases.getVoltage(4), gases.getPPM(4),
+                  gases.getSensorName(5), gases.getVoltage(5), gases.getPPM(5),
+                  gases.getSensorName(6), gases.getVoltage(6), gases.getPPM(6),
+                  gases.getSensorName(7), gases.getVoltage(7), gases.getPPM(7));
     Serial.println();
 }
