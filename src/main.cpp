@@ -7,6 +7,7 @@
 #include "GPS.h"
 #include "GasSensor.h"
 #include "MissionController.h"
+#include "TelemetryManager.h"
 
 using namespace RoverHardware;
 
@@ -27,6 +28,9 @@ GasSensorManager gases(I2C_SDA_PIN, I2C_SCL_PIN);
 
 // Supervisor de Missão
 MissionController supervisor(radio, chassis);
+
+// Envio de telemetria a 10 Hz (100 ms) via porta Serial USB
+TelemetryManager telemetry(Serial, radio, supervisor, chassis, enc1, enc2, enc3, enc4, gps, gases, 100);
 
 // Temporizador de Diagnóstico Serial
 unsigned long tempoUltimoDebug = 0;
@@ -68,6 +72,8 @@ void setup() {
 
     // Faz uma varredura física no barramento para listar endereços ativos no boot
     escanearBarramentoI2C();
+    telemetry.begin();
+    Serial.println("[OK] Telemetria configurada para envio a 10 Hz via Serial USB.");
 
     Serial.println("Sistema pronto. Movimente os joysticks e observe o terminal...\n");
 }
@@ -93,6 +99,9 @@ void loop() {
         tempoUltimoDebug = millis();
         imprimirDiagnosticoCompleto();
     }
+
+    // 5. Envio de Telemetria
+    telemetry.update();
 
     // Respiro essencial para o escalonador do FreeRTOS
     vTaskDelay(pdMS_TO_TICKS(2));
@@ -175,5 +184,16 @@ void imprimirDiagnosticoCompleto() {
                   gases.getSensorName(5), gases.getVoltage(5), gases.getPPM(5),
                   gases.getSensorName(6), gases.getVoltage(6), gases.getPPM(6),
                   gases.getSensorName(7), gases.getVoltage(7), gases.getPPM(7));
+    // --- GASES (AMOSTRAGEM RESUMIDA) ---
+    Serial.printf("[GASES] %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm) | %s: %.2fV (%.1f ppm)\n",
+                  gases.getSensorName(0), gases.getVoltage(0), gases.getPPM(0),
+                  gases.getSensorName(1), gases.getVoltage(1), gases.getPPM(1),
+                  gases.getSensorName(2), gases.getVoltage(2), gases.getPPM(2),
+                  gases.getSensorName(3), gases.getVoltage(3), gases.getPPM(3),
+                  gases.getSensorName(4), gases.getVoltage(4), gases.getPPM(4),
+                  gases.getSensorName(5), gases.getVoltage(5), gases.getPPM(5),
+                  gases.getSensorName(6), gases.getVoltage(6), gases.getPPM(6),
+                  gases.getSensorName(7), gases.getVoltage(7), gases.getPPM(7),
+                  gases.getSensorName(8), gases.getVoltage(8), gases.getPPM(8));
     Serial.println();
 }

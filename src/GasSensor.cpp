@@ -61,11 +61,42 @@ bool GasSensorManager::begin(uint32_t timeoutMs, uint32_t clockFreq) {
             Serial.printf("[I2C GAS] FALHA: ADS1115 0x%X OFFLINE no boot!\n", ADS_ADDRS[i]);
         }
     }
+bool GasSensorManager::begin(uint32_t timeoutMs) {
+    // 1. Inicializa o barramento com os pinos da placa (GPIO 2 e GPIO 1)
+    Wire.begin(sdaPin_, sclPin_);
+    
+    // 2. Timeout de proteção do barramento (evita travamento do core I2C)
+    Wire.setTimeOut(timeoutMs);
+
+    const uint8_t addrs[2] = {0x48, 0x49};
+    bool aoMenosUmEncontrado = false;
+
+    // 3. Varredura com detecção segura
+    for (int i = 0; i < 2; i++) {
+        // Testa se o endereço responde no barramento antes de chamar begin()
+        Wire.beginTransmission(addrs[i]);
+        byte statusI2C = Wire.endTransmission();
+
+        if (statusI2C == 0) {
+            if (ads_[i].begin(addrs[i])) {
+                ads_[i].setGain(GAIN_TWOTHIRDS); // Leitura até 6.144V para sinais de 5V
+                moduleOnline_[i] = true;
+                aoMenosUmEncontrado = true;
+            } else {
+                moduleOnline_[i] = false;
+            }
+        } else {
+            moduleOnline_[i] = false;
+        }
+    }
+
     return aoMenosUmEncontrado;
 }
 
 void GasSensorManager::update() {
     if (millis() - lastReadTime_ < 1000) return; // Atualiza a 1 Hz
+    // Mantém a amostragem a cada 2000 ms (0.5 Hz)
+    if (millis() - lastReadTime_ < 2000) return;
     lastReadTime_ = millis();
 
     int idx = 0;
@@ -80,6 +111,8 @@ void GasSensorManager::update() {
         }
 
         // Se o módulo estiver realmente desconectado/travado, zera os canais dele e pula
+        // Se o módulo ADS1115 não respondeu no boot, pula imediatamente
+        // Isso impede as mensagens de erro "requestFrom() returned Error -1"
         if (!moduleOnline_[mod]) {
             for (int ch = 0; ch < 4; ch++) {
                 voltages_[idx] = 0.0f;
@@ -91,11 +124,14 @@ void GasSensorManager::update() {
         }
 
         // Leitura sequencial com pequeno intervalo entre canais do multiplexador interno do ADS1115
+        // Módulo online: lê os 4 canais
         for (int ch = 0; ch < 4; ch++) {
             delay(2); // Aguarda estabilização do canal selecionado no ADS1115
             int16_t adc = ads_[mod].readADC_SingleEnded(ch);
             float v = ads_[mod].computeVolts(adc);
 
+            // Condição de validação: Se a tensão for inferior a 0.08V ou o ADC retornar
+            // valor negativo, significa canal desconectado/vazio ou ruído de terra
             if (v < TENSAO_MINIMA_SENSOR_PRESENTE || adc <= 0) {
                 voltages_[idx] = 0.0f;
                 ppms_[idx] = 0.0f;
@@ -105,6 +141,10 @@ void GasSensorManager::update() {
                 v = constrain(v, 0.02f, 4.98f);
                 voltages_[idx] = v;
 
+                v = constrain(v, 0.08f, 4.95f);
+                voltages_[idx] = v;
+
+                // Cálculo de Rs e PPM seguro contra divisão por zero
                 float Rs = SENSOR_DATABASE[idx].RL * ((5.0f - v) / v);
                 float ratio = Rs / SENSOR_DATABASE[idx].R0;
                 
