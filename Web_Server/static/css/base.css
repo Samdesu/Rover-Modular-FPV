@@ -1,0 +1,70 @@
+body { font-family: monospace; background: #0f141c; color: #00ffcc; text-align: center; padding: 20px; margin: 0; }
+.card { background: #1b2230; border: 1px solid #00ffcc; border-radius: 8px; padding: 20px; max-width: 450px; margin: 0 auto 20px auto; box-shadow: 0 0 15px rgba(0,255,204,0.15); }
+.status { font-size: 1.2rem; font-weight: bold; margin-bottom: 15px; color: #2ecc71; }
+.core-bar { margin: 10px 0; text-align: left; }
+.label { font-size: 0.85rem; margin-bottom: 4px; display: flex; justify-content: space-between; }
+.bar-bg { background: #2b3548; height: 10px; border-radius: 5px; overflow: hidden; }
+.bar-fill { background: #00ffcc; height: 100%; width: 0%; transition: width 0.4s ease; }
+
+#thermal-feed {
+    width: auto;
+    max-width: 100%;
+    max-height: 460px;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    border-radius: 4px;
+    border: 1px solid #444;
+    margin: 10px auto 0 auto;
+    background: #000;
+    display: block;
+}
+#thermal-status { margin-top: 10px; font-size: 0.85rem; color: #f1c40f; }
+#thermal-status.alerta { color: #ff4d4d; font-weight: bold; }
+
+.input-group { margin: 12px 0; text-align: left; }
+.input-group label { display: block; font-size: 0.85rem; margin-bottom: 4px; color: #aaa; }
+.input-group input { width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #444; background: #0b0e14; color: #fff; box-sizing: border-box; font-family: monospace; }
+.input-group input:focus { border-color: #00ffcc; outline: none; }
+.btn-connect { width: 100%; background: #00ffcc; color: #0f141c; font-weight: bold; padding: 12px; border: none; border-radius: 4px; cursor: pointer; margin-top: 10px; font-family: monospace; }
+.btn-connect:hover { background: #00cca3; }
+#wifi-feedback { margin-top: 10px; font-size: 0.85rem; color: #f1c40f; display: none; }
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.stat-box { background: #0b0e14; border: 1px solid #2b3548; border-radius: 6px; padding: 10px; }
+.stat-title { font-size: 0.7rem; color: #888; }
+.stat-value { font-size: 1.3rem; font-weight: bold; margin-top: 4px; }
+.stat-value.warm { color: #f1c40f; }
+.stat-value.hot { color: #ff4d4d; }
+
+.mode-switch { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 15px 0; font-size: 0.85rem; color: #666; }
+.mode-switch .ativo { color: #00ffcc; font-weight: bold; }
+.switch { position: relative; display: inline-block; width: 54px; height: 28px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #2b3548; border: 1px solid #444; border-radius: 28px; transition: 0.3s; }
+.slider:before { position: absolute; content: ''; height: 20px; width: 20px; left: 4px; top: 3px; background: #00ffcc; border-radius: 50%; transition: 0.3s; }
+.switch input:checked + .slider:before { transform: translateX(26px); }
+#wifi-current { font-size: 0.8rem; color: #aaa; margin-bottom: 10px; }
+#wifi-current.erro { color: #ff4d4d; }
+
+#esp-status { font-size: 0.85rem; margin-bottom: 10px; color: #f1c40f; }
+#esp-status.on { color: #2ecc71; }
+#esp-body { transition: opacity 0.3s; }
+.esp-sec { text-align: left; margin-top: 12px; }
+.esp-sec-title { font-size: 0.7rem; color: #888; border-bottom: 1px solid #2b3548; padding-bottom: 3px; margin-bottom: 6px; }
+.esp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.esp-cell { background: #0b0e14; border: 1px solid #2b3548; border-radius: 4px; padding: 6px 4px; text-align: center; }
+.esp-cell span { display: block; font-size: 0.65rem; color: #888; }
+.esp-cell b { font-size: 0.9rem; }
+.esp-line { font-size: 0.85rem; margin: 3px 0; }
+
+#lidar-feed { width: 100%; border-radius: 4px; border: 1px solid #444; margin-top: 10px; background: #000; }
+#lidar-status { margin-top: 8px; font-size: 0.85rem; color: #f1c40f; }
+
+@media (min-width: 768px) {
+    body { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+}
+
+@media (max-width: 767px) {
+    .card { max-width: 100%; margin: 10px; }
+}

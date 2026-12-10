@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rover Control & Telemetry</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v=2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/desktop.css') }}?v=2">
+</head>
+<body>
+    <!-- Barra superior (aparece apenas no Desktop) -->
+    <header class="dash-header">
+        <div class="dash-brand">
+            <span class="dash-pulse"></span>
+            <div>
+                <h1>ROVER MISSION CONTROL</h1>
+                <span class="dash-subtitle">ESTAÇÃO BASE • TELEMETRIA E SENSORES EM TEMPO REAL</span>
+            </div>
+        </div>
+        <div class="dash-header-right">
+            <span class="dash-pill">● ONLINE</span>
+        </div>
+    </header>
+
+    <main class="dashboard-grid">
+        <!-- CÂMERA TÉRMICA -->
+        <section class="card card-thermal">
+            <div class="card-head">
+                <h3>CÂMERA TÉRMICA</h3>
+                <span class="card-tag">UVC / INFERNO</span>
+            </div>
+            <div class="media-stage">
+                <img id="thermal-feed" alt="Feed Térmico">
+            </div>
+            <div id="thermal-status">Carregando feed térmico...</div>
+        </section>
+
+        <!-- LIDAR 2D -->
+        <section class="card card-lidar">
+            <div class="card-head">
+                <h3>LIDAR 2D</h3>
+                <span class="card-tag">360° SCAN</span>
+            </div>
+            <div class="lidar-toolbar">
+                <div id="lidar-status">Verificando LiDAR...</div>
+                <button class="btn-connect" id="lidar-btn" onclick="toggleLidar()">VISUALIZAR LIDAR</button>
+            </div>
+            <div id="lidar-panel" style="display: none;">
+                <img id="lidar-feed" alt="Mapa LiDAR">
+            </div>
+        </section>
+
+        <!-- TELEMETRIA ESP32 (COLUNA DIREITA NO DESKTOP) -->
+        <section class="card card-esp">
+            <div class="card-head">
+                <h3>TELEMETRIA ESP32</h3>
+                <span class="card-tag">SERIAL 10 Hz</span>
+            </div>
+            <div id="esp-status">Aguardando telemetria...</div>
+            <div id="esp-body"></div>
+        </section>
+
+        <!-- SISTEMA RASPBERRY PI 5 -->
+        <section class="card card-rpi">
+            <div class="card-head">
+                <h2>SISTEMA RPI 5</h2>
+                <span class="card-tag">HARDWARE</span>
+            </div>
+            <div class="status">● SISTEMA OPERACIONAL (ONLINE)</div>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-title">TEMP. CHIP</div>
+                    <div class="stat-value" id="cpu-temp">--</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-title">COOLER</div>
+                    <div class="stat-value" id="fan-rpm">--</div>
+                </div>
+            </div>
+            <div id="cores-container"></div>
+        </section>
+
+        <!-- GERENCIADOR DE REDE WI-FI -->
+        <section class="card card-wifi">
+            <div class="card-head">
+                <h3>MODO DE REDE (WI-FI)</h3>
+                <span class="card-tag">PERSISTENTE</span>
+            </div>
+            <div class="mode-switch">
+                <span id="lbl-ap" class="ativo">HOTSPOT</span>
+                <label class="switch">
+                    <input type="checkbox" id="mode-toggle" onchange="atualizarVisualModo()">
+                    <span class="slider"></span>
+                </label>
+                <span id="lbl-client">CLIENTE</span>
+            </div>
+            <div id="wifi-current">Carregando estado da rede...</div>
+            <div id="client-fields" style="display: none;">
+                <div class="input-group">
+                    <label for="ssid">Nome da Rede (SSID):</label>
+                    <input type="text" id="ssid" placeholder="Ex: MinhaRede_2.4G" autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <label for="password">Senha:</label>
+                    <input type="password" id="password" placeholder="Digite a senha">
+                </div>
+            </div>
+            <button class="btn-connect" onclick="applyWifi()">SALVAR &amp; APLICAR</button>
+            <div id="wifi-feedback"></div>
+            <p class="wifi-hint">Salvo em wifi_config.json e reaplicado no boot.</p>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/thermal.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/lidar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/network.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/telemetry.js') }}"></script>
+</body>
+</html>
