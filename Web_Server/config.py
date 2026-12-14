@@ -12,8 +12,13 @@ WIFI_DEFAULT = {"mode": "ap", "ssid": "", "password": ""}
 # Câmera Térmica
 CAMERA_SOURCE = os.environ.get("ROVER_THERMAL_DEVICE", "/dev/rover_thermal")
 CAMERA_NAME_MATCH = os.environ.get("ROVER_THERMAL_NAME", "")
-CAMERA_TIMEOUT_S = 2.0
+CAMERA_WIDTH = 256
+CAMERA_HEIGHT = 384
+CAMERA_ROTATE = int(os.environ.get("ROVER_THERMAL_ROTATE", "90"))
+CAMERA_TIMEOUT_S = 5.0
+CAMERA_MAX_FAILS = 8
 K_THRESHOLD = 3.0
+THERMAL_MIN_DELTA_C = 4.0
 
 # ESP32
 ESP32_PORT = os.environ.get("ROVER_ESP32_PORT", "/dev/rover_esp32")

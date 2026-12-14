@@ -1,8 +1,6 @@
-// Gerenciador do Feed e Status da Câmera Térmica
 const thermalImg = document.getElementById('thermal-feed');
-let thermalAtivoAntes = false;
 
-function conectarFeedTermico() {
+function iniciarFeedTermico() {
     if (thermalImg) {
         thermalImg.src = '/thermal_feed?t=' + Date.now();
     }
@@ -16,30 +14,36 @@ async function updateThermalStatus() {
         const res = await fetch('/api/thermal_status');
         const s = await res.json();
 
-        if (s.ativo && !thermalAtivoAntes) conectarFeedTermico();
-        if (!s.ativo && thermalAtivoAntes && thermalImg) thermalImg.removeAttribute('src');
-        thermalAtivoAntes = s.ativo;
+        // Reconecta apenas se o elemento <img> perdeu a conexão HTTP por falha de rede
+        if (thermalImg && (!thermalImg.getAttribute('src') || (thermalImg.complete && thermalImg.naturalWidth === 0))) {
+            iniciarFeedTermico();
+        }
 
         if (!s.ativo) {
             el.className = '';
-            el.innerText = (s.estado === 'abrindo') 
-                ? 'Câmera detectada — inicializando...' 
-                : 'Câmera desconectada.';
+            el.innerText = (s.estado === 'abrindo')
+                ? 'Câmera detectada — reconectando...'
+                : 'Câmera desconectada ou sem sinal.';
             return;
         }
 
-        const txt = `Local: ${s.local.toFixed(1)} | Global: ${s.global.toFixed(1)}`;
+        let txt;
+        if (s.radiometrico) {
+            txt = `Alvo: ${s.local.toFixed(1)} °C | Média: ${s.global.toFixed(1)} °C (Min ${s.min.toFixed(1)} / Max ${s.max.toFixed(1)} °C)`;
+        } else {
+            txt = `Sem escala °C (intensidade rel.) — Local: ${s.local.toFixed(1)} | Global: ${s.global.toFixed(1)}`;
+        }
         el.className = s.anomalia ? 'alerta' : '';
-        el.innerText = s.anomalia ? ('⚠ HOTSPOT DETECTADO — ' + txt) : ('Sem anomalias — ' + txt);
+        el.innerText = s.anomalia ? ('⚠ HOTSPOT DETECTADO — ' + txt) : ('Normal — ' + txt);
     } catch (err) {}
 }
 
 if (thermalImg) {
     thermalImg.onerror = function () {
-        if (thermalAtivoAntes) setTimeout(conectarFeedTermico, 2000);
+        setTimeout(iniciarFeedTermico, 1500);
     };
 }
 
-// Inicia monitoramento térmico
+iniciarFeedTermico();
 setInterval(updateThermalStatus, 1000);
 updateThermalStatus();
